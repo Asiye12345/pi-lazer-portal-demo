@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pi Lazer Portal Demo - Kullanici ve Yetki Yonetimi</title>
+  <style>
+    :root {
+      --navy: #1f3a52;
+      --slate: #2e567a;
+      --teal: #2b8a7e;
+      --bg: #f4f7fa;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #57606a;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--navy); color: #fff; padding: 18px 28px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    .badge { background: rgba(255,255,255,0.16); padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+    main { max-width: 1180px; margin: 24px auto; padding: 0 20px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 26px; font-weight: 700; color: var(--navy); margin-top: 6px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    input, select, button {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; background: #fff;
+    }
+    button.primary { background: var(--teal); color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button.primary:hover { opacity: 0.92; }
+    button.secondary { background: var(--slate); color: #fff; border: none; cursor: pointer; }
+    button.mini { padding: 4px 8px; font-size: 12px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: var(--navy); color: #fff; text-align: left; padding: 10px 12px; font-weight: 600; }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    tr:nth-child(even) td { background: #f9fbfd; }
+    .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .aktif { background: #e6f4ea; color: #137333; }
+    .pasif { background: #fce8e6; color: #c5221f; }
+    .add-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+    .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Pi Lazer Portal - Kullanici ve Yetki Demo</h1>
+      <div class="note" style="color:#dbe7f0;margin:2px 0 0;">Yerel demo ortami (sahte veri) - Canli sunucu baglantisi yoktur</div>
+    </div>
+    <span class="badge">DEMO / LOKAL</span>
+  </header>
+
+  <main>
+    <div class="kpis">
+      <div class="kpi"><div class="label">Toplam Kullanici</div><div class="val" id="kpiTotal">0</div></div>
+      <div class="kpi"><div class="label">Aktif Hesap</div><div class="val" id="kpiActive">0</div></div>
+      <div class="kpi"><div class="label">Pasif Hesap</div><div class="val" id="kpiPassive">0</div></div>
+      <div class="kpi"><div class="label">Departman Sayisi</div><div class="val" id="kpiDept">0</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="controls">
+        <div class="filters">
+          <input id="searchInput" type="text" placeholder="Ad, e-posta veya ID ara..." />
+          <select id="deptFilter"><option value="">Tum Departmanlar</option></select>
+          <select id="roleFilter">
+            <option value="">Tum Roller</option>
+            <option value="Admin">Admin</option>
+            <option value="Editor">Editor</option>
+            <option value="Kullanici">Kullanici</option>
+            <option value="Goruntuleyici">Goruntuleyici</option>
+          </select>
+          <select id="statusFilter">
+            <option value="">Tum Durumlar</option>
+            <option value="Aktif">Aktif</option>
+            <option value="Pasif">Pasif</option>
+          </select>
+        </div>
+        <div class="filters">
+          <button class="secondary" onclick="exportCsv()">CSV Indir</button>
+          <button class="primary" onclick="toggleAddForm()">+ Yeni Kullanici Ekle</button>
+        </div>
+      </div>
+
+      <div id="addForm" style="display:none;" class="add-grid">
+        <input id="newName" placeholder="Ad Soyad (Ornek: Ayse Kaya)" />
+        <input id="newEmail" placeholder="eposta@demo.local" />
+        <input id="newDept" placeholder="Departman (Ornek: Operasyon)" />
+        <select id="newRole">
+          <option value="Kullanici">Kullanici</option>
+          <option value="Editor">Editor</option>
+          <option value="Goruntuleyici">Goruntuleyici</option>
+          <option value="Admin">Admin</option>
+        </select>
+        <button class="primary" onclick="addUser()">Kaydet</button>
+      </div>
+      <div class="note">Not: Tarayici `.xlsx` dosyasini guvenlik geregi dogrudan okumadigi icin demo 20 kayitla acilir; degisiklikleri <b>CSV Indir</b> ile disa aktarabilirsin.</div>
+    </div>
+
+    <div class="panel" style="padding:0;overflow:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Ad Soyad</th><th>E-posta</th><th>Departman</th><th>Rol</th><th>Durum</th><th>Islem</th>
+          </tr>
+        </thead>
+        <tbody id="userTable"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    let users = [
+      { user_id: 101, ad_soyad: "Ornek Kullanici 01", eposta: "ornek01@demo.local", departman: "Operasyon", rol: "Kullanici", durum: "Aktif" },
+      { user_id: 102, ad_soyad: "Ornek Kullanici 02", eposta: "ornek02@demo.local", departman: "Operasyon", rol: "Kullanici", durum: "Aktif" },
+      { user_id: 103, ad_soyad: "Ornek Kullanici 03", eposta: "ornek03@demo.local", departman: "Operasyon", rol: "Editor", durum: "Aktif" },
+      { user_id: 104, ad_soyad: "Ornek Kullanici 04", eposta: "ornek04@demo.local", departman: "Finans", rol: "Goruntuleyici", durum: "Aktif" },
+      { user_id: 105, ad_soyad: "Ornek Kullanici 05", eposta: "ornek05@demo.local", departman: "Finans", rol: "Editor", durum: "Aktif" },
+      { user_id: 106, ad_soyad: "Ornek Kullanici 06", eposta: "ornek06@demo.local", departman: "Muhasebe", rol: "Kullanici", durum: "Aktif" },
+      { user_id: 107, ad_soyad: "Ornek Kullanici 07", eposta: "ornek07@demo.local", departman: "Muhasebe", rol: "Goruntuleyici", durum: "Aktif" },
+      { user_id: 108, ad_soyad: "Ornek Kullanici 08", eposta: "ornek08@demo.local", departman: "Insan Kaynaklari", rol: "Editor", durum: "Aktif" },
+      { user_id: 109, ad_soyad: "Ornek Kullanici 09", eposta: "ornek09@demo.local", departman: "Insan Kaynaklari", rol: "Kullanici", durum: "Aktif" },
+      { user_id: 110, ad_soyad: "Ornek Kullanici 10", eposta: "ornek10@demo.local", departman: "BT ve Sistem", rol: "Admin", durum: "Aktif" },
+      { user_id: 111, ad_soyad: "Ornek Kullanici 11", eposta: "ornek11@demo.local", departman: "BT ve Sistem", rol: "Editor", durum: "Aktif" },
+      { user_id: 112, ad_soyad: "Ornek Kullanici 12", eposta: "ornek12@demo.local", departman: "Teknik Servis", rol: "Kullanici", durum: "Aktif" },
+      { user_id: 113, ad_soyad: "Ornek Kullanici 13", eposta: "ornek13@demo.local", departman: "Teknik Servis", rol: "Kullanici", durum: "Pasif" },
+      { user_id: 114, ad_soyad: "Ornek Kullanici 14", eposta: "ornek14@demo.local", departman: "Satinalma", rol: "Editor", durum: "Aktif" },
+      { user_id: 115, ad_soyad: "Ornek Kullanici 15", eposta: "ornek15@demo.local", departman: "Satinalma", rol: "Goruntuleyici", durum: "Aktif" },
+      { user_id: 116, ad_soyad: "Ornek Kullanici 16", eposta: "ornek16@demo.local", departman: "Lojistik", rol: "Kullanici", durum: "Aktif" },
+      { user_id: 117, ad_soyad: "Ornek Kullanici 17", eposta: "ornek17@demo.local", departman: "Lojistik", rol: "Goruntuleyici", durum: "Aktif" },
+      { user_id: 118, ad_soyad: "Ornek Kullanici 18", eposta: "ornek18@demo.local", departman: "Kalite", rol: "Editor", durum: "Aktif" },
+      { user_id: 119, ad_soyad: "Ornek Kullanici 19", eposta: "ornek19@demo.local", departman: "Yonetim", rol: "Admin", durum: "Aktif" },
+      { user_id: 120, ad_soyad: "Ornek Kullanici 20", eposta: "ornek20@demo.local", departman: "Yonetim", rol: "Goruntuleyici", durum: "Pasif" }
+    ];
+
+    function populateDeptFilter() {
+      const select = document.getElementById("deptFilter");
+      const current = select.value;
+      const depts = [...new Set(users.map(u => u.departman))].sort();
+      select.innerHTML = '<option value="">Tum Departmanlar</option>' + depts.map(d => `<option value="${d}">${d}</option>`).join("");
+      select.value = current;
+    }
+
+    function render() {
+      populateDeptFilter();
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      const dept = document.getElementById("deptFilter").value;
+      const role = document.getElementById("roleFilter").value;
+      const status = document.getElementById("statusFilter").value;
+
+      const filtered = users.filter(u =>
+        (!q || String(u.user_id).includes(q) || u.ad_soyad.toLowerCase().includes(q) || u.eposta.toLowerCase().includes(q)) &&
+        (!dept || u.departman === dept) &&
+        (!role || u.rol === role) &&
+        (!status || u.durum === status)
+      );
+
+      document.getElementById("kpiTotal").textContent = users.length;
+      document.getElementById("kpiActive").textContent = users.filter(u => u.durum === "Aktif").length;
+      document.getElementById("kpiPassive").textContent = users.filter(u => u.durum === "Pasif").length;
+      document.getElementById("kpiDept").textContent = new Set(users.map(u => u.departman)).size;
+
+      const tbody = document.getElementById("userTable");
+      tbody.innerHTML = filtered.map(u => `
+        <tr>
+          <td>${u.user_id}</td>
+          <td>${u.ad_soyad}</td>
+          <td>${u.eposta}</td>
+          <td>${u.departman}</td>
+          <td>
+            <select onchange="changeRole(${u.user_id}, this.value)">
+              ${["Admin","Editor","Kullanici","Goruntuleyici"].map(r => `<option ${u.rol===r?"selected":""}>${r}</option>`).join("")}
+            </select>
+          </td>
+          <td><span class="pill ${u.durum.toLowerCase()}">${u.durum}</span></td>
+          <td><button class="mini" onclick="toggleStatus(${u.user_id})">${u.durum==="Aktif"?"Pasife Al":"Aktif Yap"}</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function toggleStatus(id) {
+      const u = users.find(x => x.user_id === id);
+      if (u) { u.durum = u.durum === "Aktif" ? "Pasif" : "Aktif"; render(); }
+    }
+
+    function changeRole(id, role) {
+      const u = users.find(x => x.user_id === id);
+      if (u) { u.rol = role; render(); }
+    }
+
+    function toggleAddForm() {
+      const f = document.getElementById("addForm");
+      f.style.display = f.style.display === "none" ? "grid" : "none";
+    }
+
+    function addUser() {
+      const name = document.getElementById("newName").value.trim();
+      const email = document.getElementById("newEmail").value.trim();
+      const dept = document.getElementById("newDept").value.trim();
+      const role = document.getElementById("newRole").value;
+      if (!name || !email || !dept) return alert("Ad Soyad, E-posta ve Departman zorunlu.");
+      const nextId = Math.max(...users.map(u => u.user_id), 100) + 1;
+      users.push({ user_id: nextId, ad_soyad: name, eposta: email, departman: dept, rol: role, durum: "Aktif" });
+      document.getElementById("newName").value = "";
+      document.getElementById("newEmail").value = "";
+      document.getElementById("newDept").value = "";
+      render();
+    }
+
+    function exportCsv() {
+      const header = "user_id,ad_soyad,eposta,departman,rol,durum";
+      const rows = users.map(u => [u.user_id, u.ad_soyad, u.eposta, u.departman, u.rol, u.durum].join(","));
+      const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "demo_kullanicilar_guncel.csv";
+      a.click();
+    }
+
+    ["searchInput","deptFilter","roleFilter","statusFilter"].forEach(id => {
+      document.getElementById(id).addEventListener("input", render);
+      document.getElementById(id).addEventListener("change", render);
+    });
+
+    render();
+  </script>
+</body>
+</html>
